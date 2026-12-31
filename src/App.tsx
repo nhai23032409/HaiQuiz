@@ -28,6 +28,25 @@ export function App() {
   // Active quiz session
   const [activeSession, setActiveSession] = useState<QuizSession | null>(null);
 
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('quiznote_theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('quiznote_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage error
+    }
+  }, [isDark]);
+
+  const toggleTheme = () => setIsDark((prev) => !prev);
+
   useEffect(() => {
     let mounted = true;
     listQuizSessions()
@@ -188,6 +207,8 @@ export function App() {
       <ImportPreviewPage
         fileName={pendingFileName}
         parseResult={pendingParseResult}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
         onCancel={() => setView('home')}
         onStartQuiz={() => void handleStartQuizFromPreview()}
       />
@@ -198,6 +219,8 @@ export function App() {
     return (
       <QuizPage
         session={activeSession}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
         onSelectAnswer={handleSelectAnswer}
         onToggleNote={handleToggleNote}
         onNavigateQuestion={handleNavigateQuestion}
@@ -214,6 +237,8 @@ export function App() {
     return (
       <ResultPage
         session={activeSession}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
         onBackToQuiz={() => setView('quiz')}
         onBackToHome={() => {
           void refreshSessions();
@@ -227,6 +252,8 @@ export function App() {
     <HomePage
       sessions={sessions}
       isLoading={isLoading}
+      isDark={isDark}
+      onToggleTheme={toggleTheme}
       onTextSubmitted={handleTextSubmitted}
       onResumeSession={handleResumeSession}
       onDeleteSession={(id) => void handleDeleteSession(id)}
