@@ -61,22 +61,12 @@ export function App() {
     }
   };
 
-  const handleFileSelected = async (file: File) => {
+  const handleTextSubmitted = (rawText: string, title: string) => {
     setErrorMessage(null);
-    if (!file.name.toLowerCase().endsWith('.txt') && file.type !== 'text/plain') {
-      setErrorMessage('Định dạng tệp không được hỗ trợ. Vui lòng chọn tệp .txt.');
-      return;
-    }
-
-    try {
-      const text = await file.text();
-      const result = parseQuestionsFromTxt(text);
-      setPendingFileName(file.name);
-      setPendingParseResult(result);
-      setView('preview');
-    } catch {
-      setErrorMessage('Không thể đọc nội dung tệp TXT. Vui lòng thử lại.');
-    }
+    const result = parseQuestionsFromTxt(rawText);
+    setPendingFileName(title);
+    setPendingParseResult(result);
+    setView('preview');
   };
 
   const handleStartQuizFromPreview = async () => {
@@ -237,7 +227,7 @@ export function App() {
     <HomePage
       sessions={sessions}
       isLoading={isLoading}
-      onFileSelected={(file) => void handleFileSelected(file)}
+      onTextSubmitted={handleTextSubmitted}
       onResumeSession={handleResumeSession}
       onDeleteSession={(id) => void handleDeleteSession(id)}
       onClearAll={() => void handleClearAll()}

@@ -1,11 +1,11 @@
-import React, { useRef, useState } from 'react';
-import { FileText, Upload, Play, Trash2, AlertCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertCircle, ArrowRight, Play, Trash2 } from 'lucide-react';
 import type { QuizSession } from '../types/quiz';
 
 interface HomePageProps {
   sessions: QuizSession[];
   isLoading: boolean;
-  onFileSelected: (file: File) => void;
+  onTextSubmitted: (rawText: string, title: string) => void;
   onResumeSession: (session: QuizSession) => void;
   onDeleteSession: (id: string) => void;
   onClearAll: () => void;
@@ -15,34 +15,24 @@ interface HomePageProps {
 export const HomePage: React.FC<HomePageProps> = ({
   sessions,
   isLoading,
-  onFileSelected,
+  onTextSubmitted,
   onResumeSession,
   onDeleteSession,
   onClearAll,
   errorMessage,
 }) => {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
+  const [title, setTitle] = useState('');
+  const [rawText, setRawText] = useState('');
 
-  const handleFiles = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    const file = files[0];
-    onFileSelected(file);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    handleFiles(e.dataTransfer.files);
+    if (!rawText.trim()) return;
+    const now = new Date();
+    const defaultTitle = `Bộ đề ${now.toLocaleDateString('vi-VN')} ${now.toLocaleTimeString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+    })}`;
+    onTextSubmitted(rawText, title.trim() || defaultTitle);
   };
 
   return (
@@ -52,7 +42,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           QuizNote
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Nhập tệp TXT câu hỏi trắc nghiệm, làm bài, đánh dấu ghi chú (*) và xuất đáp án.
+          Dán nội dung câu hỏi trắc nghiệm, làm bài, đánh dấu ghi chú (*) và xuất đáp án.
         </p>
       </header>
 
@@ -63,47 +53,72 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       )}
 
-      <section
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className={`rounded-lg border-2 border-dashed p-6 text-center transition-colors sm:p-8 ${
-          isDragging
-            ? 'border-blue-500 bg-blue-50/50'
-            : 'border-slate-300 bg-white hover:border-slate-400'
-        }`}
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5"
       >
-        <Upload className="mx-auto h-8 w-8 text-slate-400" />
-        <p className="mt-3 text-sm font-medium text-slate-900">
-          Kéo và thả tệp TXT vào đây
-        </p>
-        <p className="mt-1 text-xs text-slate-500">
-          Hỗ trợ tệp .txt mã hóa UTF-8 (tiếng Việt)
-        </p>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".txt,text/plain"
-          className="hidden"
-          onChange={(e) => {
-            handleFiles(e.target.files);
-            e.target.value = '';
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
-        >
-          <FileText className="h-4 w-4" />
-          Chọn tệp TXT
-        </button>
-      </section>
+        <div className="mb-3">
+          <label
+            htmlFor="quiz-title"
+            className="mb-1 block text-xs font-medium text-slate-700"
+          >
+            Tên bộ đề (không bắt buộc)
+          </label>
+          <input
+            id="quiz-title"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Ví dụ: Ôn tập Chương 1"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="quiz-content"
+            className="mb-1 block text-xs font-medium text-slate-700"
+          >
+            Nội dung câu hỏi
+          </label>
+          <textarea
+            id="quiz-content"
+            rows={8}
+            value={rawText}
+            onChange={(e) => setRawText(e.target.value)}
+            placeholder={`Dán câu hỏi vào đây, ví dụ:\n\nCâu 1: Nội dung câu hỏi?\nA. Đáp án A\nB. Đáp án B\nC. Đáp án C\nD. Đáp án D`}
+            className="w-full rounded-lg border border-slate-300 bg-slate-50/50 p-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setRawText('');
+              setTitle('');
+            }}
+            disabled={!rawText && !title}
+            className="rounded-lg px-3 py-2 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40"
+          >
+            Xóa nội dung
+          </button>
+
+          <button
+            type="submit"
+            disabled={!rawText.trim()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-300"
+          >
+            Xem trước & Làm bài
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </form>
 
       <section className="mt-8">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-800">
-            Bộ đề đã nhập gần đây
+            Bộ đề đã lưu gần đây
           </h2>
           {sessions.length > 0 && (
             <button
